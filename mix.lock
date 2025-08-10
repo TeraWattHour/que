@@ -1,0 +1,7 @@
+%{
+  "jason": {:hex, :jason, "1.4.4", "b9226785a9aa77b6857ca22832cffa5d5011a667207eb2a0ad56adb5db443b8a", [:mix], [{:decimal, "~> 1.0 or ~> 2.0", [hex: :decimal, repo: "hexpm", optional: true]}], "hexpm", "c5eb0cab91f094599f94d55bc63409236a8ec69a21a67814529e8d5f6cc90b3b"},
+  "queue": {:hex, :queue, "0.1.0", "becfd0f88d5cc6f74051c7e7f5935e8912dfd4ba0a090c3b2262e9b7e4b16685", [:mix], [], "hexpm", "a47c675e1d7e5d67789109021d46f702650b0820e015bb976d51f59559a5493a"},
+  "ranch": {:hex, :ranch, "2.2.0", "25528f82bc8d7c6152c57666ca99ec716510fe0925cb188172f41ce93117b1b0", [:make, :rebar3], [], "hexpm", "fa0b99a1780c80218a4197a59ea8d3bdae32fbff7e88527d7d8a4787eff4f8e7"},
+  "uuid": {:hex, :uuid, "1.1.8", "e22fc04499de0de3ed1116b770c7737779f226ceefa0badb3592e64d5cfb4eb9", [:mix], [], "hexpm", "c790593b4c3b601f5dc2378baae7efaf5b3d73c4c6456ba85759905be792f2ac"},
+  "wait_for_it": {:hex, :wait_for_it, "2.1.2", "6fab134097dd4446f1590f4b5409247be6c0eeab9d24569f665b5bf0b57cb1b7", [:mix], [], "hexpm", "c47be5ad9db9c24ef28d24dc27977243b8bc7ca366bf3e36d56af0093ef257d1"},
+}
