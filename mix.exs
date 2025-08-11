@@ -25,7 +25,8 @@ defmodule Que.MixProject do
       {:ranch, "~> 2.2"},
       {:jason, "~> 1.4.4"},
       {:wait_for_it, "~> 2.1.2"},
-      {:uuid, "~> 1.1"}
+      {:uuid, "~> 1.1"},
+      {:exprof, "~> 0.2.4"}
 
       # {:dep_from_hexpm, "~> 0.3.0"},
       # {:dep_from_git, git: "https://github.com/elixir-lang/my_dep.git", tag: "0.1.0"}

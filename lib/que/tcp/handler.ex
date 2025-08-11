@@ -3,7 +3,7 @@ defmodule Que.Tcp.Handler do
 
   @behaviour :ranch_protocol
 
-  defstruct [:client_id, :processing_queues, :is_busy, :socket, :transport]
+  defstruct [:client_id, :processing_queues, :socket, :transport]
 
   def start_link(ref, transport, opts) do
     pid = :proc_lib.spawn_link(__MODULE__, :init, [ref, transport, opts])
@@ -18,8 +18,6 @@ defmodule Que.Tcp.Handler do
 
     state = %__MODULE__{
       client_id: 1,
-      processing_queues: [],
-      is_busy: false,
       socket: socket,
       transport: transport
     }
@@ -69,53 +67,36 @@ defmodule Que.Tcp.Handler do
   defp handle_message(%__MODULE__{} = state, code) do
     case code do
       <<@ping_code::8-little>> -> handle_ping(state)
-      <<@dispatch_code::8-little>> -> handle_dispatch(state)
+      <<@dispatch_code::8-little>> -> handle_incoming_event(state)
       <<@ack_code::8-little>> -> handle_ack(state)
-      <<@register_self_code::8-little>> -> handle_register(state)
+      <<@register_self_code::8-little>> -> handle_processor_registration(state)
       <<code::8-little>> -> {:error, "unknown code: #{code}"}
     end
   end
 
   defp handle_ping(%__MODULE__{} = state) do
-    Logger.info("Ping received #{inspect(state.socket)}")
     state.transport.send(state.socket, <<@pong_code::8-little>>)
     {:ok, state}
   end
 
-  defp handle_register(%__MODULE__{} = state) do
+  defp handle_processor_registration(%__MODULE__{} = state) do
     {:ok, <<len_queue_id::64-little>>} = state.transport.recv(state.socket, 8, @internal_timeout_ms)
     {:ok, queue_id} = state.transport.recv(state.socket, len_queue_id, @internal_timeout_ms)
 
-    case Enum.member?(state.processing_queues, queue_id) do
-      false ->
-        :ok = Que.QueueManager.register_processor(queue_id, self())
-
-        new_state = %__MODULE__{
-          client_id: state.client_id,
-          is_busy: state.is_busy,
-          processing_queues: [queue_id | state.processing_queues],
-          socket: state.socket,
-          transport: state.transport
-        }
-
-        {:ok, new_state}
-
-      true ->
-        {:error, :already_processing}
-    end
+    :ok = Que.Queue.Manager.register_processor(queue_id)
   end
 
-  defp handle_dispatch(%__MODULE__{} = state) do
+  defp handle_incoming_event(%__MODULE__{} = state) do
     {:ok, <<len_queue_id::64-little>>} = state.transport.recv(state.socket, 8, @internal_timeout_ms)
     {:ok, queue_id} = state.transport.recv(state.socket, len_queue_id, @internal_timeout_ms)
+
+    {:ok, event_id} = state.transport.recv(state.socket, 36, @internal_timeout_ms)
 
     {:ok, <<len_payload::64-little>>} = state.transport.recv(state.socket, 8, @internal_timeout_ms)
     {:ok, payload} = state.transport.recv(state.socket, len_payload, @internal_timeout_ms)
 
-    {:ok, data} = Jason.decode(payload)
-    {:ok, _} = UUID.info(data["id"])
-
-    Que.QueueManager.push(queue_id, data)
+    event = Que.Queue.Event.from_binary(payload)
+    Que.Queue.Manager.push(queue_id, event)
 
     {:ok, state}
   end
@@ -126,17 +107,13 @@ defmodule Que.Tcp.Handler do
 
     {:ok, event_id} = state.transport.recv(state.socket, 36, @internal_timeout_ms)
 
-    Que.QueueManager.ack(queue_id, event_id)
+    Que.Queue.Manager.ack(queue_id, event_id)
 
-    {:ok, %__MODULE__{state | is_busy: false}}
-  end
-
-  def send_event(handler_pid, event) do
-    send(handler_pid, {:process, event})
+    {:ok, state}
   end
 
   def handle_info({:process, event}, %__MODULE__{} = state) do
-    new_state = %__MODULE__{state | is_busy: true}
-    {:noreply, new_state}
+    # new_state = %__MODULE__{state | is_busy: true}
+    {:noreply, state}
   end
 end
